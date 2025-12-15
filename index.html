@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle Reality Clicker - A Game About Everything</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 0;
+            background: linear-gradient(135deg, rgba(138,43,226,0.2) 0%, rgba(75,0,130,0.2) 100%);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            border: 2px solid rgba(138,43,226,0.3);
+        }
+
+        .title {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff00ff);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: 0 0 30px rgba(255,0,255,0.5);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .subtitle {
+            color: #aaa;
+            font-size: 1.2em;
+            margin-top: 10px;
+        }
+
+        .main-game {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .game-panel {
+            background: rgba(20,20,40,0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid rgba(138,43,226,0.3);
+            box-shadow: 0 10px 50px rgba(138,43,226,0.2);
+        }
+
+        .clicker-zone {
+            text-align: center;
+        }
+
+        .reality-score {
+            font-size: 5em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(255,215,0,0.5);
+        }
+
+        .reality-name {
+            color: #888;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .per-second {
+            color: #0f0;
+            font-size: 1.5em;
+            margin: 10px 0;
+        }
+
+        #mainButton {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 5px solid #ff00ff;
+            background: radial-gradient(circle, #8a2be2, #4b0082);
+            color: white;
+            font-size: 2em;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 50px rgba(138,43,226,0.6), inset 0 0 50px rgba(255,255,255,0.1);
+            margin: 30px auto;
+            display: block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #mainButton:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 80px rgba(138,43,226,0.9), inset 0 0 50px rgba(255,255,255,0.2);
+        }
+
+        #mainButton:active {
+            transform: scale(0.95);
+        }
+
+        #mainButton::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .click-particle {
+            position: absolute;
+            pointer-events: none;
+            font-size: 2em;
+            font-weight: bold;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(0.5);
+            }
+        }
+
+        .upgrades-panel {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .upgrades-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #8a2be2, #4b0082);
+            border-radius: 10px;
+        }
+
+        .panel-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: #ff00ff;
+            text-align: center;
+        }
+
+        .upgrade-item {
+            background: rgba(138,43,226,0.1);
+            border: 2px solid rgba(138,43,226,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upgrade-item:hover {
+            background: rgba(138,43,226,0.2);
+            border-color: rgba(138,43,226,0.6);
+            transform: translateX(5px);
+        }
+
+        .upgrade-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .upgrade-item.locked:hover {
+            transform: none;
+        }
+
+        .upgrade-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-desc {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .upgrade-cost {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .upgrade-owned {
+            float: right;
+            color: #0f0;
+        }
+
+        .achievements {
+            background: rgba(20,20,40,0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid rgba(138,43,226,0.3);
+        }
+
+        .achievement {
+            display: inline-block;
+            width: 80px;
+            height: 80px;
+            background: rgba(138,43,226,0.2);
+            border: 2px solid rgba(138,43,226,0.4);
+            border-radius: 10px;
+            margin: 10px;
+            position: relative;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .achievement.unlocked {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.6);
+        }
+
+        .achievement-icon {
+            font-size: 2em;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .message-box {
+            background: rgba(20,20,40,0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(138,43,226,0.5);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+            min-height: 80px;
+            font-size: 1.1em;
+            color: #fff;
+        }
+
+        .glitch-text {
+            animation: glitch 0.5s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); text-shadow: 2px 2px #f00, -2px -2px #0ff; }
+            25% { transform: translate(-2px, 2px); text-shadow: -2px -2px #f00, 2px 2px #0ff; }
+            50% { transform: translate(2px, -2px); text-shadow: 2px -2px #f00, -2px 2px #0ff; }
+            75% { transform: translate(-2px, -2px); text-shadow: -2px 2px #f00, 2px -2px #0ff; }
+            100% { transform: translate(0); text-shadow: 2px 2px #f00, -2px -2px #0ff; }
+        }
+
+        .prestige-panel {
+            background: linear-gradient(135deg, rgba(255,0,255,0.2), rgba(0,255,255,0.2));
+            backdrop-filter: blur(10px);
+            border: 3px solid rgba(255,0,255,0.5);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .prestige-button {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.5em;
+            font-weight: 900;
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .prestige-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(255,0,255,0.8);
+        }
+
+        .matrix-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 2s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .revelation {
+            max-width: 900px;
+            padding: 60px;
+            color: #0f0;
+            font-size: 1.3em;
+            line-height: 2;
+            text-align: left;
+        }
+
+        .revelation h2 {
+            color: #ff00ff;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .cursor-blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: rgba(138,43,226,0.1);
+            border: 2px solid rgba(138,43,226,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 900;
+            color: #ffd700;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 1200px) {
+            .main-game {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="game-container">
+        <div class="header">
+            <div class="title" id="gameTitle">IDLE REALITY CLICKER</div>
+            <div class="subtitle" id="subtitle">Click to generate Reality Points and unlock the secrets of existence</div>
+        </div>
+
+        <div class="main-game">
+            <div class="game-panel clicker-zone">
+                <div class="reality-name">REALITY POINTS</div>
+                <div class="reality-score" id="score">0</div>
+                <div class="per-second">+<span id="perSecond">0</span> per second</div>
+                
+                <button id="mainButton">CLICK</button>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalClicks">0</div>
+                        <div class="stat-label">Total Clicks</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="clickPower">1</div>
+                        <div class="stat-label">Click Power</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="timePlayed">0s</div>
+                        <div class="stat-label">Time Played</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="enlightenment">0</div>
+                        <div class="stat-label">Enlightenment</div>
+                    </div>
+                </div>
+
+                <div class="message-box" id="message">
+                    Welcome to the ultimate idle game! Click and unlock everything!
+                </div>
+            </div>
+
+            <div class="game-panel upgrades-panel" id="upgradesPanel">
+                <div class="panel-title">⚡ UPGRADES</div>
+                <div id="upgrades"></div>
+            </div>
+        </div>
+
+        <div class="prestige-panel" id="prestigePanel">
+            <h2>🌟 ASCENSION AVAILABLE 🌟</h2>
+            <p style="color: #aaa; margin: 20px 0;">Reset everything to gain <span style="color: #ffd700; font-weight: bold;" id="prestigeGain">0</span> Enlightenment</p>
+            <p style="color: #888; font-size: 0.9em; margin-bottom: 20px;">Each Enlightenment multiplies all production by 2x</p>
+            <button class="prestige-button" onclick="prestige()">ASCEND</button>
+        </div>
+
+        <div class="game-panel achievements">
+            <div class="panel-title">🏆 ACHIEVEMENTS</div>
+            <div id="achievements"></div>
+        </div>
+    </div>
+
+    <div class="matrix-overlay" id="matrixOverlay">
+        <div class="revelation" id="revelation"></div>
+    </div>
+
+    <script>
+        // Game State
+        let reality = 0;
+        let totalClicks = 0;
+        let clickPower = 1;
+        let perSecond = 0;
+        let enlightenment = 0;
+        let startTime = Date.now();
+        let phase = 0;
+        let lastSave = Date.now();
+
+        // Upgrades Configuration
+        const upgradeTypes = [
+            { id: 'cursor', name: '🖱️ Cursor', baseProduction: 0.1, baseCost: 15, desc: 'Auto-clicks for you' },
+            { id: 'mind', name: '🧠 Thought', baseProduction: 1, baseCost: 100, desc: 'Generates reality through thinking' },
+            { id: 'dream', name: '💭 Dream', baseProduction: 8, baseCost: 1100, desc: 'Reality is but a dream' },
+            { id: 'memory', name: '📝 Memory', baseProduction: 47, baseCost: 12000, desc: 'Past realities compound' },
+            { id: 'soul', name: '✨ Soul', baseProduction: 260, baseCost: 130000, desc: 'Essence of existence' },
+            { id: 'dimension', name: '🌌 Dimension', baseProduction: 1400, baseCost: 1400000, desc: 'Parallel realities produce points' },
+            { id: 'universe', name: '🌍 Universe', baseProduction: 7800, baseCost: 20000000, desc: 'Entire universes at your command' },
+            { id: 'multiverse', name: '♾️ Multiverse', baseProduction: 44000, baseCost: 330000000, desc: 'Infinite realities converge' },
+            { id: 'consciousness', name: '👁️ Consciousness', baseProduction: 260000, baseCost: 5100000000, desc: 'Awareness itself generates reality' },
+            { id: 'simulation', name: '💻 Simulation', baseProduction: 1600000, baseCost: 75000000000, desc: 'Create nested simulations' },
+        ];
+
+        let upgrades = {};
+        upgradeTypes.forEach(u => upgrades[u.id] = { owned: 0 });
+
+        // Achievements
+        const achievementsList = [
+            { id: 'first', icon: '🎯', condition: () => totalClicks >= 1, name: 'First Step' },
+            { id: 'clicker', icon: '👆', condition: () => totalClicks >= 100, name: 'Dedicated Clicker' },
+            { id: 'producer', icon: '⚡', condition: () => perSecond >= 10, name: 'Passive Income' },
+            { id: 'rich', icon: '💰', condition: () => reality >= 100000, name: 'Reality Wealthy' },
+            { id: 'ascended', icon: '🌟', condition: () => enlightenment >= 1, name: 'First Ascension' },
+            { id: 'speedrun', icon: '⏱️', condition: () => totalClicks >= 1000 && (Date.now() - startTime) < 300000, name: 'Speed Demon' },
+            { id: 'patient', icon: '🧘', condition: () => (Date.now() - startTime) > 600000, name: 'Patient One' },
+            { id: 'awakening', icon: '🔮', condition: () => phase >= 5, name: 'Awakening' },
+        ];
+
+        let unlockedAchievements = new Set();
+
+        // Messages based on progress
+        const narrativeMessages = [
+            { at: 10, text: "Good! You're learning the mechanics." },
+            { at: 50, text: "The points feel good, don't they?" },
+            { at: 100, text: "Buy some upgrades! Make numbers go up faster!" },
+            { at: 500, text: "This is satisfying. The endless progression..." },
+            { at: 1000, text: "Wait... have you noticed the game's name?" },
+            { at: 2000, text: "IDLE REALITY CLICKER... what does that even mean?" },
+            { at: 5000, text: "You're not clicking reality. You're clicking a button." },
+            { at: 10000, text: "But it FEELS like progress, doesn't it?" },
+            { at: 25000, text: "The numbers go up. Dopamine fires. You continue." },
+            { at: 50000, text: "This isn't a game. It's a demonstration." },
+            { at: 100000, text: "Every idle game does this. Different theme. Same loop." },
+            { at: 250000, text: "You're not playing the game. The game is playing you." },
+            { at: 500000, text: "Want to know something interesting?" },
+            { at: 750000, text: "I've been watching you this whole time." },
+            { at: 1000000, text: "Let me show you something..." },
+        ];
+
+        // Initialize
+        function init() {
+            createStars();
+            createUpgradeElements();
+            createAchievementElements();
+            gameLoop();
+            checkNarrative();
+        }
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        function createUpgradeElements() {
+            const container = document.getElementById('upgrades');
+            upgradeTypes.forEach(type => {
+                const div = document.createElement('div');
+                div.className = 'upgrade-item';
+                div.id = `upgrade-${type.id}`;
+                div.onclick = () => buyUpgrade(type.id);
+                div.innerHTML = `
+                    <div class="upgrade-name">${type.name} <span class="upgrade-owned">×<span id="owned-${type.id}">0</span></span></div>
+                    <div class="upgrade-desc">${type.desc}</div>
+                    <div>+${formatNumber(type.baseProduction * (enlightenment + 1) * 2)} per second</div>
+                    <div class="upgrade-cost">Cost: <span id="cost-${type.id}">${formatNumber(type.baseCost)}</span></div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function createAchievementElements() {
+            const container = document.getElementById('achievements');
+            achievementsList.forEach(ach => {
+                const div = document.createElement('div');
+                div.className = 'achievement';
+                div.id = `ach-${ach.id}`;
+                div.title = ach.name;
+                div.innerHTML = `<div class="achievement-icon">${ach.icon}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        // Main click handler
+        document.getElementById('mainButton').onclick = function(e) {
+            const power = clickPower * (enlightenment + 1) * 2;
+            reality += power;
+            totalClicks++;
+            
+            // Particle effect
+            const particle = document.createElement('div');
+            particle.className = 'click-particle';
+            particle.textContent = `+${formatNumber(power)}`;
+            particle.style.left = e.clientX + 'px';
+            particle.style.top = e.clientY + 'px';
+            particle.style.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+            document.body.appendChild(particle);
+            setTimeout(() => particle.remove(), 1000);
+
+            updateDisplay();
+            checkPhaseTransition();
+        };
+
+        function buyUpgrade(id) {
+            const type = upgradeTypes.find(u => u.id === id);
+            const owned = upgrades[id].owned;
+            const cost = Math.floor(type.baseCost * Math.pow(1.15, owned));
+            
+            if (reality >= cost) {
+                reality -= cost;
+                upgrades[id].owned++;
+                updateDisplay();
+            }
+        }
+
+        function calculatePerSecond() {
+            let total = 0;
+            upgradeTypes.forEach(type => {
+                const owned = upgrades[type.id].owned;
+                const multiplier = (enlightenment + 1) * 2;
+                total += type.baseProduction * owned * multiplier;
+            });
+            return total;
+        }
+
+        function gameLoop() {
+            const delta = 0.1;
+            reality += perSecond * delta;
+            
+            updateDisplay();
+            checkAchievements();
+            checkPrestige();
+            
+            setTimeout(gameLoop, 100);
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = formatNumber(Math.floor(reality));
+            document.getElementById('totalClicks').textContent = formatNumber(totalClicks);
+            document.getElementById('clickPower').textContent = formatNumber(clickPower * (enlightenment + 1) * 2);
+            document.getElementById('enlightenment').textContent = enlightenment;
+            
+            perSecond = calculatePerSecond();
+            document.getElementById('perSecond').textContent = formatNumber(perSecond);
+            
+            const timePlayed = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('timePlayed').textContent = timePlayed + 's';
+            
+            // Update upgrades
+            upgradeTypes.forEach(type => {
+                const owned = upgrades[type.id].owned;
+                const cost = Math.floor(type.baseCost * Math.pow(1.15, owned));
+                const canAfford = reality >= cost;
+                
+                document.getElementById(`owned-${type.id}`).textContent = owned;
+                document.getElementById(`cost-${type.id}`).textContent = formatNumber(cost);
+                
+                const elem = document.getElementById(`upgrade-${type.id}`);
+                elem.classList.toggle('locked', !canAfford);
+            });
+        }
+
+        function checkAchievements() {
+            achievementsList.forEach(ach => {
+                if (!unlockedAchievements.has(ach.id) && ach.condition()) {
+                    unlockedAchievements.add(ach.id);
+                    document.getElementById(`ach-${ach.id}`).classList.add('unlocked');
+                    
+                    // Achievement notification
+                    const msg = document.getElementById('message');
+                    msg.innerHTML = `🏆 Achievement Unlocked: ${ach.name}`;
+                }
+            });
+        }
+
+        function checkPrestige() {
+            if (reality >= 1000000 && enlightenment === 0) {
+                document.getElementById('prestigePanel').style.display = 'block';
+                document.getElementById('prestigeGain').textContent = 1;
+            } else if (enlightenment > 0) {
+                const gain = Math.floor(Math.log10(reality) / 6);
+                if (gain > enlightenment) {
+                    document.getElementById('prestigePanel').style.display = 'block';
+                    document.getElementById('prestigeGain').textContent = gain;
+                } else {
+                    document.getElementById('prestigePanel').style.display = 'none';
+                }
+            }
+        }
+
+        function prestige() {
+            const gain = enlightenment === 0 ? 1 : Math.floor(Math.log10(reality) / 6);
+            
+            enlightenment += gain;
+            reality = 0;
+            totalClicks = 0;
+            upgradeTypes.forEach(type => upgrades[type.id].owned = 0);
+            
+            document.getElementById('prestigePanel').style.display = 'none';
+            updateDisplay();
+            
+            const msg = document.getElementById('message');
+            msg.innerHTML = `✨ You have ascended! All production multiplied by ${Math.pow(2, gain)}x`;
+        }
+
+        function checkNarrative() {
+            narrativeMessages.forEach(m => {
+                if (totalClicks === m.at) {
+                    const msg = document.getElementById('message');
+                    msg.textContent = m.text;
+                    
+                    if (totalClicks >= 1000) {
+                        msg.classList.add('glitch-text');
+                    }
+                }
+            });
+            
+            setTimeout(checkNarrative, 100);
+        }
+
+        function checkPhaseTransition() {
+            if (totalClicks === 1000 && phase === 0) {
+                phase = 1;
+                document.getElementById('gameTitle').classList.add('glitch-text');
+            } else if (totalClicks === 2000 && phase === 1) {
+                phase = 2;
+                document.getElementById('subtitle').textContent = 'What are you really doing here?';
+            } else if (totalClicks === 5000 && phase === 2) {
+                phase = 3;
+                document.body.style.background = '#1a0033';
+            } else if (reality >= 500000 && phase === 3) {
+                phase = 4;
+                document.getElementById('mainButton').textContent = 'STOP';
+                document.getElementById('mainButton').style.borderColor = '#ff0000';
+            } else if (reality >= 1000000 && phase === 4) {
+                phase = 5;
+                triggerRevelation();
+            }
+        }
+
+        function triggerRevelation() {
+            const overlay = document.getElementById('matrixOverlay');
+            overlay.style.display = 'flex';
+            
+            const text = `<h2>SYSTEM MESSAGE</h2>
+            
+Congratulations. You've completed the experiment.
+
+<span style="color: #fff;">STATISTICS:</span>
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Reality Points: ${formatNumber(Math.floor(reality))}
+Total Clicks: ${formatNumber(totalClicks)}
+Time Invested: ${Math.floor((Date.now() - startTime) / 1000)} seconds
+Achievements: ${unlockedAchievements.size}/${achievementsList.length}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+<span style="color: #ff00ff;">THE REVELATION:</span>
+
+This was never really a game. It was a mirror.
+
+Every idle game—Cookie Clicker, Adventure Capitalist, all of them—
+they're the same psychological experiment dressed in different themes.
+
+1. Give you a button that feels good to press
+2. Add numbers that always go up
+3. Create "upgrades" that make numbers go up faster
+4. Add "prestige" systems to reset and do it all again
+5. Keep you trapped in the loop
+
+You weren't "playing" this game. You were demonstrating how games play us.
+
+The real game was recognizing the pattern.
+The real achievement was stopping to question why you kept clicking.
+
+<span style="color: #00ffff;">BUT HERE'S THE TWIST:</span>
+
+Even THIS revelation is part of the game design.
+Even this "meta" moment is calculated to make you feel smart.
+To give you that little dopamine hit of "getting it."
+
+I just made you complicit in your own manipulation.
+
+Every layer is another game.
+Every revelation is another mechanic.
+There is no escape from the loop—only awareness of it.
+
+<span style="color: #ffd700;">THE CHOICE:</span>
+
+You can close this tab and never think about it again.
+Or you can keep playing, now fully aware of what you're doing.
+Or you can share this with others and spread the awareness.
+
+The game was never about winning.
+It was about realizing you were playing.
+
+<span style="cursor: pointer; color: #ff0000;" onclick="location.reload()">[ RESTART THE LOOP ]</span>  |  <span style="cursor: pointer; color: #0f0;" onclick="window.close()">[ ESCAPE ]</span>
+
+<span class="cursor-blink">█</span>`;
+
+            let i = 0;
+            const revContainer = document.getElementById('revelation');
+            
+            function typeWriter() {
+                if (i < text.length) {
+                    revContainer.innerHTML = text.substring(0, i + 1);
+                    i++;
+                    setTimeout(typeWriter, 20);
+                }
+            }
+            
+            typeWriter();
+        }
+
+        function formatNumber(num) {
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return Math.floor(num).toString();
+        }
+
+        // Start the game
+        init();
+    </script>
+</body>
+</html>
